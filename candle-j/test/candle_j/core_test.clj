@@ -24,7 +24,7 @@
       2147483647 2147483648)))
 
 (deftest padded-dimensions-test
-  (testing "The function returns a map of padded dimensions, 
+  (testing "The function returns a vector with the padded dimensions, 
             given a vector of unpadded dimensions [depth, width, height]."
     (is (= [8 16 32]
            (get-padded-dimensions [5 9 17])))))
@@ -51,3 +51,27 @@
                                         [[19 20 21 0] [22 23 24 0] [25 26 27 0] [0 0 0 0]]
                                         [[0 0 0 0] [0 0 0 0] [0 0 0 0] [0 0 0 0]]] {:datatype :float32})
                 (zero-padding (dtt/->tensor (partition 3 (partition 3 (range 1 28))) {:datatype :float32}))))))
+(deftest median-test
+  (testing "The function returns the median value of a tensor."
+   (is (= 2.5 (compute-median (dtt/->tensor (range 1 5)))))
+    (is (= 6.5 (compute-median (dtt/->tensor [(partition 4 (range 1 13))]))))
+    (is (= 5.0 (compute-median (dtt/->tensor [(partition 3 (range 1 10))]))))))
+
+(deftest wrapped-indices-test
+  (testing "The function returns indices to perform circular padding in one dimension."
+    (is (= [1 2 0 1 2 0 1]
+           (wrapped-indices 3 2)))
+    (is (= [2 3 0 1 2 3 0 1]
+           (wrapped-indices 4 2)))
+    (is (= [0 1 2]
+           (wrapped-indices 3 0)))))
+
+(deftest circularpadding-test
+  (testing "The function returns a 3D tensor with each 2D slice circularly padded along both spatial dimensions."
+    (let [input (dtt/->tensor [(partition 4 (range 1 13))])]
+      (is (dfn/equals (dtt/->tensor [[12   9  10  11  12   9]
+                                     [4   1   2   3   4   1]
+                                     [8   5   6   7   8   5]
+                                     [12   9  10  11  12   9]
+                                     [4   1   2   3   4   1]]) (circular-padding input 1)))
+    )))

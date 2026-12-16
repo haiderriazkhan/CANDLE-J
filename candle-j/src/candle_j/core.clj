@@ -4,15 +4,13 @@
            [ij.gui GenericDialog]
            [ij.plugin Filters3D]
            [ij.io FileSaver])
-  (:require [candle-j.noise-estimation :refer [zero-padding]]
-            [candle-j.data-copying :refer [get-pixels-from-image]]
+  (:require [candle-j.data-copying :refer [get-pixels-from-image]]
+            [candle-j.noise-estimation :refer [estimate-noise]]
             [criterium.core :as criterium]
             [tech.v3.tensor :as dtt]
-            [tech.v3.datatype :as dtype]
-            [tech.v3.datatype.statistics :as dts]
-            [tech.v3.datatype.functional :as dtf]))
+            [tech.v3.datatype :as dtype]))
 
-(def inputImage (IJ/openImage))
+(def ^ImagePlus inputImage (IJ/openImage))
 (def width (.getWidth inputImage))
 (def height (.getHeight inputImage))
 (def depth (.getNSlices inputImage))
@@ -50,17 +48,12 @@
 (anscombe-transform inputImage)
 (anscombe-transform medianFilteredImage)
 
-;; (def inputImageStack (.getStack inputImage))
-;; (def medianImageStack (.getStack medianFilteredImage))
-;; (.getVoxel inputImageStack 270 200 6)
+(def inputImageStack (.getStack inputImage))
+(def medianImageStack (.getStack medianFilteredImage))
+(def inputImageArray (dtt/->tensor (get-pixels-from-image inputImageStack) {:datatype :float32 :container-type :native-heap}))
+(def medianImageArray (dtt/->tensor (get-pixels-from-image medianImageStack) {:datatype :float32 :container-type :native-heap}))
 
-;; (new StackStatistics inputImage)
+(dtype/shape inputImageArray)
 
-;; [z x y]
-;; (def inputImageArray (dtt/->tensor (get-pixels-from-image inputImageStack) {:datatype :float32}))
-
-
-;; (dtt/mget inputImageArray 6 270 200)
-
-;; (criterium/quick-bench (zero-padding inputImageArray))
-
+(criterium/quick-bench (estimate-noise inputImageArray 6))
+;; 

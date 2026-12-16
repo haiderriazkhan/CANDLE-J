@@ -9,4 +9,6 @@
                  [criterium "0.4.6"]
                  [cnuernber/dtype-next "11.025"]]
   :java-source-paths ["java_src"] 
-  :repl-options {:init-ns candle-j.core})
+  :repl-options {:init-ns candle-j.core}
+  :jvm-opts ["-XX:+TieredCompilation"
+             "-XX:TieredStopAtLevel=4"])
