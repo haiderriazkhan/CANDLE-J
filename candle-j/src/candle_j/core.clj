@@ -4,10 +4,9 @@
            [ij.gui GenericDialog]
            [ij.plugin Filters3D]
            [ij.io FileSaver])
-  (:require [candle-j.data-copying :refer [get-pixels-from-image]]
+  (:require [candle-j.data-copying :refer [stack->native-tensor]]
             [candle-j.noise-estimation :refer [estimate-noise]]
-            [criterium.core :as criterium]
-            [tech.v3.tensor :as dtt]
+            [criterium.core :as criterium] 
             [tech.v3.datatype :as dtype]))
 
 (def ^ImagePlus inputImage (IJ/openImage))
@@ -50,10 +49,7 @@
 
 (def inputImageStack (.getStack inputImage))
 (def medianImageStack (.getStack medianFilteredImage))
-(def inputImageArray (dtt/->tensor (get-pixels-from-image inputImageStack) {:datatype :float32 :container-type :native-heap}))
-(def medianImageArray (dtt/->tensor (get-pixels-from-image medianImageStack) {:datatype :float32 :container-type :native-heap}))
+(def inputImageArray (stack->native-tensor inputImageStack))
+(def medianImageArray (stack->native-tensor medianImageStack))
 
-(dtype/shape inputImageArray)
 
-(criterium/quick-bench (estimate-noise inputImageArray 6))
-;; 

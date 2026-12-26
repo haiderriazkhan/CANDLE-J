@@ -1,9 +1,11 @@
-(ns candle-j.data-copying)
+(ns candle-j.data-copying
+  (:require [tech.v3.tensor :as dtt]))
 
-(defn get-pixels-from-image [^ij.ImageStack imgStack]
-  (loop [i 1 v (transient [])]
-    (if (<= i (.size imgStack))
-      (recur (inc i) (conj! v (-> imgStack
-                                  (.getProcessor i)
-                                  (.getFloatArray))))
-      (persistent! v))))
+(defn stack->native-tensor [^ij.ImageStack imgStack]
+  (let [z (.getSize imgStack)
+        h (.getHeight imgStack)
+        w (.getWidth imgStack)
+        slices (mapv #(.getPixels imgStack %) (range 1 (inc z)))]
+    (-> (dtt/->tensor slices {:datatype :float32
+                                 :container-type :native-heap})
+        (dtt/reshape [z h w]))))

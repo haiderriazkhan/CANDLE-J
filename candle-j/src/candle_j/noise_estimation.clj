@@ -102,40 +102,40 @@
   (mapv #(mod % n) (range (- ps) (+ n ps))))
 
 (defn circular-padding [magnitudes ps]
-  (let [[_ x y] (dtype/shape magnitudes)]
+  (let [[_ y x] (dtype/shape magnitudes)]
     (dtt/select magnitudes
                 :all
-                (wrapped-indices x ps)
-                (wrapped-indices y ps))))
+                (wrapped-indices y ps)
+                (wrapped-indices x ps))))
 
 (defn estimate-local-sigma [magnitudes ps]
-  (let [[z x y] (dtype/shape magnitudes)
+  (let [[z y x] (dtype/shape magnitudes)
         z (long z)
-        x (long x)
         y (long y)
+        x (long x)
         ps (long ps)
         side (inc (* 2 ps))
         area (* side side)
         mid (quot area 2)
-        row-stride (+ y (* 2 ps))
-        plane-stride (* (+ x (* 2 ps)) row-stride)
+        row-stride (+ x (* 2 ps))
+        plane-stride (* (+ y (* 2 ps)) row-stride)
         ^floats src (dtype/->float-array
                      (circular-padding magnitudes ps))
-        dst (float-array (* z x y))]
+        dst (float-array (* z y x))]
 
     (pfor/indexed-map-reduce
-     (* z x)
+     (* z y)
      (fn [first-row nrows]
        (let [first-row (long first-row)
              window (float-array area)]
          (dotimes [r nrows]
            (let [row (+ first-row r)
-                 k (quot row x)
-                 i (rem row x)
+                 k (quot row y)
+                 i (rem row y)
                  input-start (+ (* k plane-stride) (* i row-stride))
-                 output-start (* row y)]
+                 output-start (* row x)]
 
-             (dotimes [j y]
+             (dotimes [j x]
                (dotimes [u side]
                  (let [src-row (+ input-start (* u row-stride) j)
                        window-row (* u side)]
@@ -143,26 +143,28 @@
                (aset dst (+ output-start j) (float (/ (double (RankFilters/findNthLowestNumber
                                                                window (int area) (int mid))) 0.6745)))))))))
 
-    (dtt/reshape dst [z x y])))
+    (dtt/reshape dst [z y x])))
 
-(defn upsample-sigma-map [local-sigma global-sigma [z x y :as dims]]
+(defn upsample-sigma-map [local-sigma global-sigma [z y x :as dims]]
   (let [[_ h w] (dtype/shape local-sigma)
         h (long h)
         w (long w)
-        x (long x)
         y (long y)
+        x (long x)
         sigma (float global-sigma)
         ^floats src (dtype/->float-array local-sigma)
-        dst (float-array (* z x y))]
-    (pfor/parallel-for row (* z x)
-                       (let [k (quot row x)
-                             i (rem row x)
+        output (dtt/native-tensor dims :float32 {:uninitialized? true})
+        ^tech.v3.datatype.Buffer dst (dtype/->buffer output)]
+    (pfor/parallel-for row (* z y)
+                       (let [k (quot row y)
+                             i (rem row y)
                              src-row (* (+ (* (quot k 2) h) (quot i 2)) w)
-                             dst-row (* row y)]
-                         (dotimes [j y]
+                             dst-row (* row x)]
+                         (dotimes [j x]
                            (let [val (aget src (+ src-row (quot j 2)))]
-                             (aset dst (+ dst-row j) (Math/max sigma val))))))
-    (dtt/reshape dst dims)))
+                             (.writeDouble dst (+ dst-row j)
+                                           (Math/max sigma val))))))
+    output))
 
 (defn estimate-noise [image ps]
   (let [dimensions (dtype/shape image)
