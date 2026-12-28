@@ -52,4 +52,8 @@
 (def inputImageArray (stack->native-tensor inputImageStack))
 (def medianImageArray (stack->native-tensor medianImageStack))
 
+(dtype/shape inputImageArray)
 
+;; (criterium/quick-bench (stack->native-tensor medianImageStack))
+
+;; (criterium/quick-bench (estimate-noise inputImageArray 6))
